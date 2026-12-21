@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0b">
+<title>PLAYZONE — игровой портал</title>
+<style>
+:root{--bg:#090d0b;--panel:#111915;--panel2:#17221b;--line:#26352b;--text:#f2f7f3;--muted:#9aa99e;--green:#a6f36b;--green2:#70c83f}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1d3524 0,transparent 45%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding-bottom:18px}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px}.logo span{color:var(--green)}.profile{color:var(--muted);font-size:14px}
+.hero{padding:42px 0 28px}.eyebrow{color:var(--green);font-weight:700;letter-spacing:2px;font-size:12px}.hero h1{font-size:clamp(34px,7vw,62px);line-height:1.04;margin:10px 0}.hero p{color:var(--muted);max-width:620px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 15px;color:var(--muted)}.stat b{color:var(--green);margin-right:5px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0}.toolbar input{flex:1;min-width:180px}
+input,button{font:inherit}input{background:#0d130f;border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:12px;outline:none}input:focus{border-color:var(--green)}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 15px;border-radius:12px;font-weight:650}button.primary{background:var(--green);color:#10200c;border-color:var(--green)}button:hover{filter:brightness(1.1)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:linear-gradient(145deg,#152019,#0f1511);border:1px solid var(--line);border-radius:18px;padding:18px;min-height:180px}.card .emoji{font-size:30px}.card h3{margin:8px 0 3px}.card p{color:var(--muted);font-size:14px;margin:0 0 15px}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:32px 0 14px}.section-title h2{margin:0;font-size:22px}.tag{font-size:11px;color:var(--green);border:1px solid #3c6330;padding:3px 8px;border-radius:99px}
+.game{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:none}.game.active{display:block}.game h3{margin-top:0}.game-area{min-height:100px;display:grid;place-items:center;text-align:center;padding:15px;background:#0b110d;border-radius:14px;margin:12px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-width:300px;margin:12px auto}.tile{aspect-ratio:1;border-radius:9px;background:#263a2a;display:grid;place-items:center;font-size:20px;font-weight:800}.tile.empty{background:#111a14}
+.memory{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:12px auto}.memory button{aspect-ratio:1;font-size:24px;padding:0}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;color:var(--muted);font-size:13px}
+@media(max-width:600px){.wrap{padding:16px}.hero{padding-top:30px}.top{align-items:flex-start}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="logo">PLAY<span>ZONE</span></div><div class="profile">Игрок: <b id="nickLabel">Гость</b></div></header>
+<section class="hero"><div class="eyebrow">ИГРАЙ • СОБИРАЙ • ПОБЕЖДАЙ</div><h1>Твоя игровая<br>территория.</h1><p>Мини-игры, достижения и личный прогресс — в одном месте. Выбирай игру и начинай!</p>
+<div class="stats"><div class="stat"><b id="xp">0</b> XP</div><div class="stat"><b id="wins">0</b> побед</div><div class="stat"><b id="best">0</b> рекорд 2048</div></div></section>
+<div class="toolbar"><input id="nickname" maxlength="18" placeholder="Твой никнейм"><button class="primary" onclick="saveNick()">Сохранить ник</button><input id="search" placeholder="Найти игру..." oninput="filterGames()"></div>
+<div class="section-title"><h2>Каталог игр</h2><span class="tag">4 ИГРЫ</span></div>
+<section class="grid" id="catalog">
+<article class="card" data-name="реакция"><div class="emoji">⚡</div><h3>Тест реакции</h3><p>Проверь, насколько быстро ты реагируешь.</p><button onclick="openGame('reaction')">Играть</button></article>
+<article class="card" data-name="найди пары память"><div class="emoji">🧠</div><h3>Найди пары</h3><p>Запоминай карточки и открывай совпадения.</p><button onclick="openGame('memory')">Играть</button></article>
+<article class="card" data-name="крестики нолики"><div class="emoji">⭕</div><h3>Крестики-нолики</h3><p>Сыграй против компьютера.</p><button onclick="openGame('tic')">Играть</button></article>
+<article class="card" data-name="2048 числа"><div class="emoji">🔢</div><h3>2048</h3><p>Объединяй одинаковые числа.</p><button onclick="openGame('2048')">Играть</button></article>
+</section>
+<section class="game" id="reaction"><h3>⚡ Тест реакции</h3><p id="reactionText">Нажми «Старт», затем нажми на поле, когда оно станет зелёным.</p><div class="game-area" id="reactionArea">Готов?</div><button class="primary" onclick="startReaction()">Старт</button></section>
+<section class="game" id="memory"><h3>🧠 Найди пары</h3><p>Открой все одинаковые пары.</p><div class="memory" id="memoryBoard"></div><button onclick="newMemory()">Новая игра</button></section>
+<section class="game" id="tic"><h3>⭕ Крестики-нолики</h3><div class="game-area"><div id="ticBoard" style="display:grid;grid-template-columns:repeat(3,70px);gap:7px"></div></div><p id="ticText">Твой ход — X.</p><button onclick="newTic()">Новая игра</button></section>
+<section class="game" id="2048"><h3>🔢 2048</h3><p>Управление: стрелки на клавиатуре или кнопки ниже.</p><div class="tiles" id="tiles"></div><div style="text-align:center"><button onclick="move2048('up')">↑</button><br><button onclick="move2048('left')">←</button> <button onclick="move2048('down')">↓</button> <button onclick="move2048('right')">→</button></div><p id="score2048" style="text-align:center">Счёт: 0</p><button onclick="new2048()">Новая игра</button></section>
+<div class="section-title"><h2>Достижения</h2><span class="tag">ЛОКАЛЬНЫЕ</span></div><section class="grid"><article class="card"><div class="emoji">🏁</div><h3>Первый запуск</h3><p id="ach1">Начни играть, чтобы открыть достижение.</p></article><article class="card"><div class="emoji">⭐</div><h3>Набрать 100 XP</h3><p id="ach2">Твой прогресс сохраняется на этом устройстве.</p></article></section>
+<footer>PLAYZONE · Демоверсия. Прогресс хранится в браузере на этом устройстве. Для общих аккаунтов, чата и онлайн-рейтинга потребуется сервер.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let xp=+(localStorage.pzxp||0),wins=+(localStorage.pzwins||0),best=+(localStorage.pzbest||0);
+function refresh(){ $('xp').textContent=xp;$('wins').textContent=wins;$('best').textContent=best;$('nickLabel').textContent=localStorage.pznick||'Гость';$('nickname').value=localStorage.pznick||'';$('ach1').textContent=wins?'Открыто! Ты уже выиграл игру.':'Начни играть, чтобы открыть достижение.';$('ach2').textContent=xp>=100?'Открыто! Отличная работа.':`Осталось ${100-xp} XP.`}
+function addXP(n=10,win=false){xp+=n;if(win)wins++;localStorage.pzxp=xp;localStorage.pzwins=wins;refresh()}
+function saveNick(){let n=$('nickname').value.trim();if(n){localStorage.pznick=n;refresh()}}
+function filterGames(){let q=$('search').value.toLowerCase();document.querySelectorAll('#catalog .card').forEach(c=>c.style.display=c.dataset.name.includes(q)?'':'none')}
+function openGame(id){document.querySelectorAll('.game').forEach(g=>g.classList.remove('active'));$(id).classList.add('active');$(id).scrollIntoView({behavior:'smooth',block:'start'})}
+let reactionTimer,ready=false,startAt=0;function startReaction(){clearTimeout(reactionTimer);ready=false;$('reactionArea').style.background='#263a2a';$('reactionArea').textContent='Жди зелёный сигнал…';reactionTimer=setTimeout(()=>{ready=true;startAt=Date.now();$('reactionArea').style.background='#285c25';$('reactionArea').textContent='ЖМИ!'},1000+Math.random()*3000)}
+$('reactionArea').onclick=()=>{if(!ready){$('reactionText').textContent='Рано! Попробуй ещё раз.';return}let t=Date.now()-startAt;ready=false;$('reactionArea').style.background='#0b110d';$('reactionArea').textContent=t+' мс';$('reactionText').textContent='Твой результат: '+t+' мс';addXP(10,true)}
+let memVals=[],memOpen=[],memDone=[];function newMemory(){memVals=['🍎','🍋','🍇','🍒','⭐','🚀','🎮','⚽', '🍎','🍋','🍇','🍒','⭐','🚀','🎮','⚽'].sort(()=>Math.random()-.5);memOpen=[];memDone=[];renderMemory()}
+function renderMemory(){let b=$('memoryBoard');b.innerHTML='';memVals.forEach((v,i)=>{let x=document.createElement('button');x.textContent=memDone.includes(i)||memOpen.includes(i)?v:'?';x.disabled=memDone.includes(i)||memOpen.includes(i);x.onclick=()=>flipMemory(i);b.append(x)})}
+function flipMemory(i){memOpen.push(i);renderMemory();if(memOpen.length===2){let pair=memOpen.slice();if(memVals[pair[0]]===memVals[pair[1]]){memDone.push(...pair);memOpen=[];addXP(10,memDone.length===16);setTimeout(renderMemory,250)}else setTimeout(()=>{memOpen=[];renderMemory()},650)}}
+let tic=[],ticOver=false;function newTic(){tic=Array(9).fill('');ticOver=false;$('ticText').textContent='Твой ход — X.';renderTic()}
+function winner(a){for(let [x,y,z] of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(a[x]&&a[x]===a[y]&&a[y]===a[z])return a[x];return a.every(Boolean)?'draw':null}
+function renderTic(){let b=$('ticBoard');b.innerHTML='';tic.forEach((v,i)=>{let x=document.createElement('button');x.style.height='70px';x.style.fontSize='26px';x.textContent=v;x.onclick=()=>ticMove(i);b.append(x)})}
+function ticMove(i){if(tic[i]||ticOver)return;tic[i]='X';let w=winner(tic);if(w){endTic(w);return}let free=tic.map((v,i)=>v?null:i).filter(v=>v!==null);if(free.length){tic[free[Math.floor(Math.random()*free.length)]]='O';w=winner(tic);if(w)endTic(w)}renderTic()}
+function endTic(w){ticOver=true;$('ticText').textContent=w==='X'?'Ты победил!':w==='O'?'Компьютер победил.':'Ничья.';if(w==='X')addXP(20,true)}
+let board,score;function new2048(){board=Array.from({length:4},()=>Array(4).fill(0));score=0;spawn();spawn();render2048()}
+function spawn(){let e=[];board.forEach((r,y)=>r.forEach((v,x)=>{if(!v)e.push([y,x])}));if(e.length){let [y,x]=e[Math.floor(Math.random()*e.length)];board[y][x]=Math.random()<.9?2:4}}
+function slide(a){let b=a.filter(Boolean),out=[];for(let i=0;i<b.length;i++){if(b[i]===b[i+1]){out.push(b[i]*2);score+=b[i]*2;i++}else out.push(b[i])}while(out.length<4)out.push(0);return out}
+function move2048(dir){let old=JSON.stringify(board);if(dir==='left'||dir==='right'){board=board.map(r=>{let a=dir==='right'?r.slice().reverse():r.slice();let z=slide(a);return dir==='right'?z.reverse():z})}else{for(let x=0;x<4;x++){let a=board.map(r=>r[x]);if(dir==='down')a.reverse();let z=slide(a);if(dir==='down')z.reverse();for(let y=0;y<4;y++)board[y][x]=z[y]}}if(old!==JSON.stringify(board)){spawn();render2048()}}
+function render2048(){let el=$('tiles');el.innerHTML='';board.flat().forEach(v=>{let d=document.createElement('div');d.className='tile'+(v?'':' empty');d.textContent=v||'';el.append(d)});$('score2048').textContent='Счёт: '+score;if(score>best){best=score;localStorage.pzbest=best;refresh()}}
+document.addEventListener('keydown',e=>{let m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(m[e.key]&&$('2048').classList.contains('active')){e.preventDefault();move2048(m[e.key])}});
+newMemory();newTic();new2048();refresh();
+</script></body></html>

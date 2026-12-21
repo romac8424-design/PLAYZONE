@@ -28,6 +28,18 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;color:var
 <header class="top"><div class="logo">PLAY<span>ZONE</span></div><div class="profile">Игрок: <b id="nickLabel">Гость</b></div></header>
 <section class="hero"><div class="eyebrow">ИГРАЙ • СОБИРАЙ • ПОБЕЖДАЙ</div><h1>Твоя игровая<br>территория.</h1><p>Мини-игры, достижения и личный прогресс — в одном месте. Выбирай игру и начинай!</p>
 <div class="stats"><div class="stat"><b id="xp">0</b> XP</div><div class="stat"><b id="wins">0</b> побед</div><div class="stat"><b id="best">0</b> рекорд 2048</div></div></section>
+<section class="card" id="accountPanel" style="margin:18px 0;min-height:0">
+<h3 style="margin-top:0">👤 Аккаунт PLAYZONE</h3>
+<p id="authStatus" style="color:var(--muted);margin:0 0 12px">Войди или создай аккаунт, чтобы сохранять прогресс в облаке.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+<input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта">
+<input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль (не менее 6 символов)">
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+<button class="primary" id="registerBtn">Создать аккаунт</button><button id="loginBtn">Войти</button><button id="logoutBtn" hidden>Выйти</button>
+</div><p id="authMessage" role="status" style="color:var(--green);margin-bottom:0"></p>
+</section>
+<section class="card" style="margin:18px 0;min-height:0"><h3 style="margin-top:0">🏆 Глобальный рейтинг</h3><p style="color:var(--muted)">Топ игроков по XP. Для просмотра нужно войти в аккаунт.</p><ol id="cloudLeaderboard"><li>Войди, чтобы загрузить рейтинг.</li></ol></section>
 <div class="toolbar"><input id="nickname" maxlength="18" placeholder="Твой никнейм"><button class="primary" onclick="saveNick()">Сохранить ник</button><input id="search" placeholder="Найти игру..." oninput="filterGames()"></div>
 <div class="section-title"><h2>Каталог игр</h2><span class="tag">150 ИГР ДОСТУПНО</span></div>
 <section class="grid" id="catalog"><article class="card" data-name="реакция — уровень 1 реакция"><div class="emoji">⚡</div><h3>Реакция — уровень 1</h3><p>Жми по сигналу до истечения времени</p><button onclick="launchArcade(0)">Играть</button></article>
@@ -193,13 +205,13 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;color:var
 <div style="text-align:center;margin-top:12px"><button class="primary" onclick="startArcade()">Начать заново</button> <button onclick="document.getElementById('arcadePanel').style.display='none'">Закрыть</button></div>
 <p id="arcadeStatus" style="text-align:center;color:var(--green)"></p>
 </section>
-<footer>PLAYZONE · Демоверсия. Прогресс хранится в браузере на этом устройстве. Для общих аккаунтов, чата и онлайн-рейтинга потребуется сервер.</footer>
+<footer>PLAYZONE · Облачные аккаунты и прогресс через Firebase. Не вводи на этом сайте пароль от Google — используй отдельный пароль PLAYZONE.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);let xp=+(localStorage.pzxp||0),wins=+(localStorage.pzwins||0),best=+(localStorage.pzbest||0);
 function refresh(){ $('xp').textContent=xp;$('wins').textContent=wins;$('best').textContent=best;$('nickLabel').textContent=localStorage.pznick||'Гость';$('nickname').value=localStorage.pznick||'';$('ach1').textContent=wins?'Открыто! Ты уже выиграл игру.':'Начни играть, чтобы открыть достижение.';$('ach2').textContent=xp>=100?'Открыто! Отличная работа.':`Осталось ${100-xp} XP.`}
-function addXP(n=10,win=false){xp+=n;if(win)wins++;localStorage.pzxp=xp;localStorage.pzwins=wins;refresh()}
-function saveNick(){let n=$('nickname').value.trim();if(n){localStorage.pznick=n;refresh()}}
+function addXP(n=10,win=false){xp+=n;if(win)wins++;localStorage.pzxp=xp;localStorage.pzwins=wins;refresh();if(window.syncPlayzoneCloud)window.syncPlayzoneCloud()}
+function saveNick(){let n=$('nickname').value.trim();if(n){localStorage.pznick=n;refresh();if(window.syncPlayzoneCloud)window.syncPlayzoneCloud()}}
 function openGame(id){document.querySelectorAll('.game').forEach(g=>g.classList.remove('active'));$(id).classList.add('active');$(id).scrollIntoView({behavior:'smooth',block:'start'})}
 let reactionTimer,ready=false,startAt=0;function startReaction(){clearTimeout(reactionTimer);ready=false;$('reactionArea').style.background='#263a2a';$('reactionArea').textContent='Жди зелёный сигнал…';reactionTimer=setTimeout(()=>{ready=true;startAt=Date.now();$('reactionArea').style.background='#285c25';$('reactionArea').textContent='ЖМИ!'},1000+Math.random()*3000)}
 $('reactionArea').onclick=()=>{if(!ready){$('reactionText').textContent='Рано! Попробуй ещё раз.';return}let t=Date.now()-startAt;ready=false;$('reactionArea').style.background='#0b110d';$('reactionArea').textContent=t+' мс';$('reactionText').textContent='Твой результат: '+t+' мс';addXP(10,true)}
@@ -220,7 +232,7 @@ let board,score;function new2048(){board=Array.from({length:4},()=>Array(4).fill
 function spawn(){let e=[];board.forEach((r,y)=>r.forEach((v,x)=>{if(!v)e.push([y,x])}));if(e.length){let [y,x]=e[Math.floor(Math.random()*e.length)];board[y][x]=Math.random()<.9?2:4}}
 function slide(a){let b=a.filter(Boolean),out=[];for(let i=0;i<b.length;i++){if(b[i]===b[i+1]){out.push(b[i]*2);score+=b[i]*2;i++}else out.push(b[i])}while(out.length<4)out.push(0);return out}
 function move2048(dir){let old=JSON.stringify(board);if(dir==='left'||dir==='right'){board=board.map(r=>{let a=dir==='right'?r.slice().reverse():r.slice();let z=slide(a);return dir==='right'?z.reverse():z})}else{for(let x=0;x<4;x++){let a=board.map(r=>r[x]);if(dir==='down')a.reverse();let z=slide(a);if(dir==='down')z.reverse();for(let y=0;y<4;y++)board[y][x]=z[y]}}if(old!==JSON.stringify(board)){spawn();render2048()}}
-function render2048(){let el=$('tiles');el.innerHTML='';board.flat().forEach(v=>{let d=document.createElement('div');d.className='tile'+(v?'':' empty');d.textContent=v||'';el.append(d)});$('score2048').textContent='Счёт: '+score;if(score>best){best=score;localStorage.pzbest=best;refresh()}}
+function render2048(){let el=$('tiles');el.innerHTML='';board.flat().forEach(v=>{let d=document.createElement('div');d.className='tile'+(v?'':' empty');d.textContent=v||'';el.append(d)});$('score2048').textContent='Счёт: '+score;if(score>best){best=score;localStorage.pzbest=best;refresh();if(window.syncPlayzoneCloud)window.syncPlayzoneCloud()}}
 document.addEventListener('keydown',e=>{let m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(m[e.key]&&$('2048').classList.contains('active')){e.preventDefault();move2048(m[e.key])}});
 
 const plannedGames = [
@@ -284,10 +296,36 @@ if(type==='survival'){let n=0;area.textContent='Нажимай как можно
 }
 let t0=0;
 
+
+window.getPlayzoneStats=()=>({xp,wins,best,nickname:localStorage.pznick||'Игрок'});
+window.applyPlayzoneCloudProfile=(d)=>{xp=Math.max(xp,Number(d.xp)||0);wins=Math.max(wins,Number(d.wins)||0);best=Math.max(best,Number(d.best)||0);if(d.nickname){localStorage.pznick=String(d.nickname).slice(0,18)}localStorage.pzxp=xp;localStorage.pzwins=wins;localStorage.pzbest=best;refresh()};
+
 </script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="./firebase-bridge.js"></script>
-</body>
-</html>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const firebaseConfig = {
+ apiKey: "AIzaSyA3kF_FX68fhFDPH2mEr7P8VBhevbszOJE",
+ authDomain: "playzone-eea50.firebaseapp.com",
+ projectId: "playzone-eea50",
+ storageBucket: "playzone-eea50.firebasestorage.app",
+ messagingSenderId: "645191899622",
+ appId: "1:645191899622:web:850a2f4eaf556989e81e27",
+ measurementId: "G-9GEB8Z751Y"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const el=id=>document.getElementById(id);
+const msg=(t,good=false)=>{el('authMessage').textContent=t;el('authMessage').style.color=good?'var(--green)':'#ff9b9b'};
+let syncTimer=null;
+async function saveCloudProfile(){const u=auth.currentUser;if(!u)return;const s=window.getPlayzoneStats();await setDoc(doc(db,'users',u.uid),{nickname:(s.nickname||'Игрок').slice(0,18),xp:s.xp,wins:s.wins,best:s.best,updatedAt:serverTimestamp()},{merge:true});}
+window.syncPlayzoneCloud=()=>{clearTimeout(syncTimer);syncTimer=setTimeout(()=>saveCloudProfile().then(loadLeaderboard).catch(e=>msg('Не удалось сохранить прогресс: '+e.message)),500)};
+async function loadProfile(u){const r=await getDoc(doc(db,'users',u.uid));if(r.exists())window.applyPlayzoneCloudProfile(r.data());else await saveCloudProfile();}
+async function loadLeaderboard(){const list=el('cloudLeaderboard');try{const q=query(collection(db,'users'),orderBy('xp','desc'),limit(10));const snap=await getDocs(q);list.innerHTML='';let i=0;snap.forEach(d=>{i++;const v=d.data();const li=document.createElement('li');li.textContent=`${v.nickname||'Игрок'} — ${Number(v.xp)||0} XP`;list.append(li)});if(!i)list.innerHTML='<li>Пока нет игроков.</li>';}catch(e){list.innerHTML='<li>Не удалось загрузить рейтинг. Проверь правила Firestore.</li>';}}
+el('registerBtn').addEventListener('click',async()=>{const email=el('authEmail').value.trim(),password=el('authPassword').value;if(!email||password.length<6){msg('Введи почту и пароль не короче 6 символов.');return}try{await createUserWithEmailAndPassword(auth,email,password);msg('Аккаунт создан!',true)}catch(e){msg('Ошибка регистрации: '+e.message)}});
+el('loginBtn').addEventListener('click',async()=>{const email=el('authEmail').value.trim(),password=el('authPassword').value;if(!email||!password){msg('Введи почту и пароль.');return}try{await signInWithEmailAndPassword(auth,email,password);msg('Вход выполнен!',true)}catch(e){msg('Ошибка входа: '+e.message)}});
+el('logoutBtn').addEventListener('click',()=>signOut(auth).then(()=>msg('Ты вышел из аккаунта.',true)).catch(e=>msg(e.message)));
+onAuthStateChanged(auth,async u=>{el('logoutBtn').hidden=!u;el('registerBtn').hidden=!!u;el('loginBtn').hidden=!!u;el('authEmail').hidden=!!u;el('authPassword').hidden=!!u;el('authStatus').textContent=u?'Вход выполнен: '+u.email:'Войди или создай аккаунт, чтобы сохранять прогресс в облаке.';if(u){try{await loadProfile(u);await loadLeaderboard();msg('Облачный профиль подключён.',true)}catch(e){msg('Аккаунт есть, но база пока недоступна: '+e.message)}}else{el('cloudLeaderboard').innerHTML='<li>Войди, чтобы загрузить рейтинг.</li>'}});
+</script>
+</body></html>
